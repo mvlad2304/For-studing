@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="task 1.vcxproj" />
+  <Project Path="tests/BigIntTests.vcxproj" />
+</Solution>
