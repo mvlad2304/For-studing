@@ -41,40 +41,50 @@ public:
     BigInt& operator/=(const BigInt& rhs);
     BigInt& operator%=(const BigInt& rhs);
 
-    // Бинарная арифметика; неявный конструктор допускает int/long с обеих сторон.
-    friend BigInt operator+(const BigInt& lhs, const BigInt& rhs);
-    friend BigInt operator-(const BigInt& lhs, const BigInt& rhs);
-    friend BigInt operator*(const BigInt& lhs, const BigInt& rhs);
-    friend BigInt operator/(const BigInt& lhs, const BigInt& rhs);
-    friend BigInt operator%(const BigInt& lhs, const BigInt& rhs);
-
-    // Сравнения.
-    friend bool operator==(const BigInt& lhs, const BigInt& rhs) noexcept;
-    friend bool operator!=(const BigInt& lhs, const BigInt& rhs) noexcept;
-    friend bool operator<(const BigInt& lhs, const BigInt& rhs) noexcept;
-    friend bool operator<=(const BigInt& lhs, const BigInt& rhs) noexcept;
-    friend bool operator>(const BigInt& lhs, const BigInt& rhs) noexcept;
-    friend bool operator>=(const BigInt& lhs, const BigInt& rhs) noexcept;
-
-    friend std::ostream& operator<<(std::ostream& out, const BigInt& value);
+    // Сравнение со знаком: -1, если *this < other; 0 при равенстве; иначе 1.
+    int compare(const BigInt& other) const noexcept;
 
 private:
     // Ноль: size_ == 0, negative_ == false. Массив принадлежит самому объекту.
-    char* digits_ = nullptr; // Числовые значения 0..9, не символы '0'..'9'.
-    std::size_t size_ = 0;
-    bool negative_ = false;
+    char* digits_ = nullptr; // Указатель массива цифр
+    std::size_t size_ = 0; // Размер
+    bool negative_ = false; // Знак
 
-    enum class Allocate { Zeroed };
-    BigInt(std::size_t size, Allocate);
-    void normalize() noexcept;
+    enum class Allocate { Zeroed }; // Подготавливает пустой массив
+    BigInt(std::size_t size, Allocate); // Создаёт пустой массив длинны size
+    void normalize() noexcept; // Убирает лишние нули
 
     // Операции с модулями; знак операндов здесь не учитывается.
     static int compareAbsolute(const BigInt& lhs, const BigInt& rhs) noexcept;
+    /* -1 — левый модуль меньше.
+        0 — модули равны.
+        1 — левый модуль больше. */
+
     static BigInt addAbsolute(const BigInt& lhs, const BigInt& rhs);
-    // Предусловие: |lhs| >= |rhs|.
+    // Складывает модули
+
     static BigInt subtractAbsolute(const BigInt& lhs, const BigInt& rhs);
+    /*  Вычитает правый модуль из левого
+        Предусловие: | lhs| >= |rhs | */
 
     // Добавление младшей цифры к неотрицательному остатку и деление с остатком.
     void appendDecimalDigit(char digit);
     static std::pair<BigInt, BigInt> divide(const BigInt& lhs, const BigInt& rhs);
 };
+
+// Свободные операторы используют только публичные методы класса.
+// Неявный конструктор допускает int/long с обеих сторон.
+BigInt operator+(const BigInt& lhs, const BigInt& rhs);
+BigInt operator-(const BigInt& lhs, const BigInt& rhs);
+BigInt operator*(const BigInt& lhs, const BigInt& rhs);
+BigInt operator/(const BigInt& lhs, const BigInt& rhs);
+BigInt operator%(const BigInt& lhs, const BigInt& rhs);
+
+bool operator==(const BigInt& lhs, const BigInt& rhs) noexcept;
+bool operator!=(const BigInt& lhs, const BigInt& rhs) noexcept;
+bool operator<(const BigInt& lhs, const BigInt& rhs) noexcept;
+bool operator<=(const BigInt& lhs, const BigInt& rhs) noexcept;
+bool operator>(const BigInt& lhs, const BigInt& rhs) noexcept;
+bool operator>=(const BigInt& lhs, const BigInt& rhs) noexcept;
+
+std::ostream& operator<<(std::ostream& out, const BigInt& value);

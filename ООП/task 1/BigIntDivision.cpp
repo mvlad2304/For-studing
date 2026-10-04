@@ -45,22 +45,26 @@ std::pair<BigInt, BigInt> BigInt::divide(const BigInt& lhs, const BigInt& rhs) {
     return {std::move(quotient), std::move(remainder)};
 }
 
-BigInt operator/(const BigInt& lhs, const BigInt& rhs) {
-    return BigInt::divide(lhs, rhs).first;
-}
-
-BigInt operator%(const BigInt& lhs, const BigInt& rhs) {
-    return BigInt::divide(lhs, rhs).second;
-}
-
 BigInt& BigInt::operator/=(const BigInt& rhs) {
-    BigInt result = *this / rhs;
+    BigInt result = divide(*this, rhs).first;
     swap(result);
     return *this;
 }
 
 BigInt& BigInt::operator%=(const BigInt& rhs) {
-    BigInt result = *this % rhs;
+    BigInt result = divide(*this, rhs).second;
     swap(result);
     return *this;
+}
+
+BigInt operator/(const BigInt& lhs, const BigInt& rhs) {
+    BigInt result(lhs);
+    result /= rhs;
+    return result;
+}
+
+BigInt operator%(const BigInt& lhs, const BigInt& rhs) {
+    BigInt result(lhs);
+    result %= rhs;
+    return result;
 }

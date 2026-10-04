@@ -24,32 +24,36 @@ int BigInt::compareAbsolute(const BigInt& lhs, const BigInt& rhs) noexcept {
     return 0;
 }
 
+int BigInt::compare(const BigInt& other) const noexcept {
+    if (negative_ != other.negative_) {
+        return negative_ ? -1 : 1;
+    }
+
+    const int absoluteOrder = compareAbsolute(*this, other);
+    // У отрицательных чисел большему модулю соответствует меньшее значение.
+    return negative_ ? -absoluteOrder : absoluteOrder;
+}
+
 bool operator==(const BigInt& lhs, const BigInt& rhs) noexcept {
-    const bool sameSign = lhs.negative_ == rhs.negative_;
-    return sameSign && BigInt::compareAbsolute(lhs, rhs) == 0;
+    return lhs.compare(rhs) == 0;
 }
 
 bool operator!=(const BigInt& lhs, const BigInt& rhs) noexcept {
-    return !(lhs == rhs);
+    return lhs.compare(rhs) != 0;
 }
 
 bool operator<(const BigInt& lhs, const BigInt& rhs) noexcept {
-    if (lhs.negative_ != rhs.negative_) {
-        return lhs.negative_;
-    }
-
-    const int absoluteOrder = BigInt::compareAbsolute(lhs, rhs);
-    return lhs.negative_ ? absoluteOrder > 0 : absoluteOrder < 0;
+    return lhs.compare(rhs) < 0;
 }
 
 bool operator<=(const BigInt& lhs, const BigInt& rhs) noexcept {
-    return !(rhs < lhs);
+    return lhs.compare(rhs) <= 0;
 }
 
 bool operator>(const BigInt& lhs, const BigInt& rhs) noexcept {
-    return rhs < lhs;
+    return lhs.compare(rhs) > 0;
 }
 
 bool operator>=(const BigInt& lhs, const BigInt& rhs) noexcept {
-    return !(lhs < rhs);
+    return lhs.compare(rhs) >= 0;
 }

@@ -324,6 +324,82 @@ TEST(Comparison, MixedOperandsOnBothSides) {
     EXPECT_TRUE(8000 >= BigInt(7));
 }
 
+TEST(Comparison, CompareReturnsExactSignedOrder) {
+    struct ComparisonCase {
+        const char* left;
+        const char* right;
+        int expected;
+    };
+
+    const ComparisonCase cases[] = {
+        {"-100", "2", -1},
+        {"2", "-100", 1},
+        {"-1", "0", -1},
+        {"0", "-1", 1},
+        {"0", "1", -1},
+        {"1", "0", 1},
+        {"99", "100", -1},
+        {"-99", "-100", 1},
+        {"-000", "+000", 0},
+        {"+00042", "42", 0},
+        {"-00042", "-42", 0}
+    };
+
+    for (const auto& testCase : cases) {
+        SCOPED_TRACE(std::string(testCase.left) + " compare " + testCase.right);
+        const BigInt left(testCase.left);
+        const BigInt right(testCase.right);
+        EXPECT_EQ(left.compare(right), testCase.expected);
+    }
+}
+
+TEST(Comparison, CompareLargeConstOperandsPreservesTheirValues) {
+    static_assert(noexcept(std::declval<const BigInt&>().compare(
+        std::declval<const BigInt&>())));
+
+    // Одинаковая длина; различия есть как в старших, так и в младших разрядах.
+    const char* ordered[] = {
+        "-223456789012345678901234567889",
+        "-123456789012345678901234567891",
+        "-123456789012345678901234567890",
+        "123456789012345678901234567890",
+        "123456789012345678901234567891",
+        "223456789012345678901234567889"
+    };
+
+    for (int leftIndex = 0; leftIndex < 6; ++leftIndex) {
+        for (int rightIndex = 0; rightIndex < 6; ++rightIndex) {
+            const BigInt left(ordered[leftIndex]);
+            const BigInt right(ordered[rightIndex]);
+            const int expected = (leftIndex > rightIndex) - (leftIndex < rightIndex);
+            SCOPED_TRACE(std::string(ordered[leftIndex]) + " compare " + ordered[rightIndex]);
+
+            EXPECT_EQ(left.compare(right), expected);
+            EXPECT_EQ(left.compare(left), 0);
+            EXPECT_EQ(text(left), ordered[leftIndex]);
+            EXPECT_EQ(text(right), ordered[rightIndex]);
+        }
+    }
+}
+
+TEST(Comparison, CompareAcceptsIntAndLongArguments) {
+    const BigInt value(42);
+    const int smallerInt = 41;
+    const int equalInt = 42;
+    const int largerInt = 43;
+    const long smallerLong = 41L;
+    const long equalLong = 42L;
+    const long largerLong = 43L;
+
+    EXPECT_EQ(value.compare(smallerInt), 1);
+    EXPECT_EQ(value.compare(equalInt), 0);
+    EXPECT_EQ(value.compare(largerInt), -1);
+    EXPECT_EQ(value.compare(smallerLong), 1);
+    EXPECT_EQ(value.compare(equalLong), 0);
+    EXPECT_EQ(value.compare(largerLong), -1);
+    EXPECT_EQ(text(value), "42");
+}
+
 TEST(Output, StreamAndStringConversion) {
     std::ostringstream stream;
     stream << BigInt("-123456789012345678901234567890") << ' ' << BigInt("-0");

@@ -42,38 +42,39 @@ BigInt BigInt::subtractAbsolute(const BigInt& lhs, const BigInt& rhs) {
     return result;
 }
 
-BigInt operator+(const BigInt& lhs, const BigInt& rhs) {
+BigInt& BigInt::operator+=(const BigInt& rhs) {
     BigInt result;
 
-    if (lhs.negative_ == rhs.negative_) {
-        result = BigInt::addAbsolute(lhs, rhs);
-        result.negative_ = lhs.negative_;
-    } else if (BigInt::compareAbsolute(lhs, rhs) >= 0) {
+    if (negative_ == rhs.negative_) {
+        result = addAbsolute(*this, rhs);
+        result.negative_ = negative_;
+    } else if (compareAbsolute(*this, rhs) >= 0) {
         // При разных знаках вычитаем меньший модуль из большего.
-        result = BigInt::subtractAbsolute(lhs, rhs);
-        result.negative_ = lhs.negative_;
+        result = subtractAbsolute(*this, rhs);
+        result.negative_ = negative_;
     } else {
-        result = BigInt::subtractAbsolute(rhs, lhs);
+        result = subtractAbsolute(rhs, *this);
         result.negative_ = rhs.negative_;
     }
 
     result.normalize();
-    return result;
-}
-
-BigInt operator-(const BigInt& lhs, const BigInt& rhs) {
-    return lhs + (-rhs);
-}
-
-BigInt& BigInt::operator+=(const BigInt& rhs) {
     // Временный результат сохраняет исходное число при ошибке и допускает x += x.
-    BigInt result = *this + rhs;
     swap(result);
     return *this;
 }
 
 BigInt& BigInt::operator-=(const BigInt& rhs) {
-    BigInt result = *this - rhs;
-    swap(result);
-    return *this;
+    return *this += -rhs;
+}
+
+BigInt operator+(const BigInt& lhs, const BigInt& rhs) {
+    BigInt result(lhs);
+    result += rhs;
+    return result;
+}
+
+BigInt operator-(const BigInt& lhs, const BigInt& rhs) {
+    BigInt result(lhs);
+    result -= rhs;
+    return result;
 }
