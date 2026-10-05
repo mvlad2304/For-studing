@@ -1,3 +1,8 @@
+/*
+Вывод числа. Превращает BigInt в std::string и 
+позволяет писать std::cout << число
+*/
+
 #include "BigInt.h"
 
 #include <ostream>

@@ -1,14 +1,19 @@
+/*
+Сравнение и проверка на ноль. Реализует compare, ==, 
+!=, <, <=, >, >=, преобразование в bool и оператор !.
+*/
+
 #include "BigInt.h"
 
-BigInt::operator bool() const noexcept {
+BigInt::operator bool() const {
     return size_ != 0;
 }
 
-bool BigInt::operator!() const noexcept {
+bool BigInt::operator!() const {
     return size_ == 0;
 }
 
-int BigInt::compareAbsolute(const BigInt& lhs, const BigInt& rhs) noexcept {
+int BigInt::compareAbsolute(const BigInt& lhs, const BigInt& rhs) {
     if (lhs.size_ != rhs.size_) {
         return lhs.size_ < rhs.size_ ? -1 : 1;
     }
@@ -24,7 +29,7 @@ int BigInt::compareAbsolute(const BigInt& lhs, const BigInt& rhs) noexcept {
     return 0;
 }
 
-int BigInt::compare(const BigInt& other) const noexcept {
+int BigInt::compare(const BigInt& other) const {
     if (negative_ != other.negative_) {
         return negative_ ? -1 : 1;
     }
@@ -34,26 +39,26 @@ int BigInt::compare(const BigInt& other) const noexcept {
     return negative_ ? -absoluteOrder : absoluteOrder;
 }
 
-bool operator==(const BigInt& lhs, const BigInt& rhs) noexcept {
+bool operator==(const BigInt& lhs, const BigInt& rhs) {
     return lhs.compare(rhs) == 0;
 }
 
-bool operator!=(const BigInt& lhs, const BigInt& rhs) noexcept {
+bool operator!=(const BigInt& lhs, const BigInt& rhs) {
     return lhs.compare(rhs) != 0;
 }
 
-bool operator<(const BigInt& lhs, const BigInt& rhs) noexcept {
+bool operator<(const BigInt& lhs, const BigInt& rhs) {
     return lhs.compare(rhs) < 0;
 }
 
-bool operator<=(const BigInt& lhs, const BigInt& rhs) noexcept {
+bool operator<=(const BigInt& lhs, const BigInt& rhs) {
     return lhs.compare(rhs) <= 0;
 }
 
-bool operator>(const BigInt& lhs, const BigInt& rhs) noexcept {
+bool operator>(const BigInt& lhs, const BigInt& rhs) {
     return lhs.compare(rhs) > 0;
 }
 
-bool operator>=(const BigInt& lhs, const BigInt& rhs) noexcept {
+bool operator>=(const BigInt& lhs, const BigInt& rhs) {
     return lhs.compare(rhs) >= 0;
 }

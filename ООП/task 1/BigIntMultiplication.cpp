@@ -1,3 +1,7 @@
+/*
+Умножение. Умножает цифры «в столбик» и реализует *= и *.
+*/
+
 #include "BigInt.h"
 
 BigInt& BigInt::operator*=(const BigInt& rhs) {

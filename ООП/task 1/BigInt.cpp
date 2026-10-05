@@ -1,3 +1,9 @@
+/*
+Создание и хранение числа. Реализует конструкторы, деструктор, 
+копирование, перемещение, присваивание, swap и normalize.
+*/
+
+
 #include "BigInt.h"
 
 #include <stdexcept>
@@ -68,7 +74,7 @@ BigInt::BigInt(const BigInt& other)
     negative_ = other.negative_;
 }
 
-BigInt::BigInt(BigInt&& other) noexcept {
+BigInt::BigInt(BigInt&& other) {
     // Поля нового объекта изначально задают ноль; после обмена он остаётся в other.
     swap(other);
 }
@@ -85,7 +91,7 @@ BigInt& BigInt::operator=(const BigInt& other) {
     return *this;
 }
 
-BigInt& BigInt::operator=(BigInt&& other) noexcept {
+BigInt& BigInt::operator=(BigInt&& other) {
     if (this != &other) {
         BigInt moved(std::move(other));
         swap(moved);
@@ -93,13 +99,13 @@ BigInt& BigInt::operator=(BigInt&& other) noexcept {
     return *this;
 }
 
-void BigInt::swap(BigInt& other) noexcept {
+void BigInt::swap(BigInt& other) {
     std::swap(digits_, other.digits_);
     std::swap(size_, other.size_);
     std::swap(negative_, other.negative_);
 }
 
-void BigInt::normalize() noexcept {
+void BigInt::normalize() {
     // Старшие нули не участвуют в числе, а у нуля не должно быть минуса.
     while (size_ != 0 && digits_[size_ - 1] == 0) {
         --size_;

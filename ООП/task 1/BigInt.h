@@ -10,27 +10,27 @@
 class BigInt {
 public:
     // Создание, копирование и перемещение; конструктор по умолчанию создаёт ноль.
-    BigInt() noexcept = default;
+    BigInt() = default;
     BigInt(long long value); // Не explicit: поддерживает смешанные операции с int/long.
     explicit BigInt(std::string_view value);
     BigInt(const BigInt& other);
-    BigInt(BigInt&& other) noexcept;
+    BigInt(BigInt&& other);
     ~BigInt();
 
-    BigInt& operator=(const BigInt& other);
-    BigInt& operator=(BigInt&& other) noexcept;
-    void swap(BigInt& other) noexcept;
+    BigInt& operator=(const BigInt& other); // Копирующее присваивание
+    BigInt& operator=(BigInt&& other); // Перемещающее присваивание
+    void swap(BigInt& other);
 
     // Преобразования и проверка на ноль.
-    explicit operator std::string() const;
-    explicit operator bool() const noexcept;
-    bool operator!() const noexcept;
+    explicit operator std::string() const; // Число в строку
+    explicit operator bool() const; // число в лог. значение
+    bool operator!() const; // Определяет логическое отрицание !а (0 = false)
 
     // Изменение знака и увеличение/уменьшение на единицу.
-    BigInt operator+() const;
+    BigInt operator+() const; 
     BigInt operator-() const;
-    BigInt& operator++();
-    BigInt operator++(int);
+    BigInt& operator++(); // Префиксный
+    BigInt operator++(int); // Постфиксный
     BigInt& operator--();
     BigInt operator--(int);
 
@@ -42,7 +42,7 @@ public:
     BigInt& operator%=(const BigInt& rhs);
 
     // Сравнение со знаком: -1, если *this < other; 0 при равенстве; иначе 1.
-    int compare(const BigInt& other) const noexcept;
+    int compare(const BigInt& other) const;
 
 private:
     // Ноль: size_ == 0, negative_ == false. Массив принадлежит самому объекту.
@@ -52,10 +52,10 @@ private:
 
     enum class Allocate { Zeroed }; // Подготавливает пустой массив
     BigInt(std::size_t size, Allocate); // Создаёт пустой массив длинны size
-    void normalize() noexcept; // Убирает лишние нули
+    void normalize(); // Убирает лишние нули
 
     // Операции с модулями; знак операндов здесь не учитывается.
-    static int compareAbsolute(const BigInt& lhs, const BigInt& rhs) noexcept;
+    static int compareAbsolute(const BigInt& lhs, const BigInt& rhs);
     /* -1 — левый модуль меньше.
         0 — модули равны.
         1 — левый модуль больше. */
@@ -80,11 +80,11 @@ BigInt operator*(const BigInt& lhs, const BigInt& rhs);
 BigInt operator/(const BigInt& lhs, const BigInt& rhs);
 BigInt operator%(const BigInt& lhs, const BigInt& rhs);
 
-bool operator==(const BigInt& lhs, const BigInt& rhs) noexcept;
-bool operator!=(const BigInt& lhs, const BigInt& rhs) noexcept;
-bool operator<(const BigInt& lhs, const BigInt& rhs) noexcept;
-bool operator<=(const BigInt& lhs, const BigInt& rhs) noexcept;
-bool operator>(const BigInt& lhs, const BigInt& rhs) noexcept;
-bool operator>=(const BigInt& lhs, const BigInt& rhs) noexcept;
+bool operator==(const BigInt& lhs, const BigInt& rhs);
+bool operator!=(const BigInt& lhs, const BigInt& rhs);
+bool operator<(const BigInt& lhs, const BigInt& rhs);
+bool operator<=(const BigInt& lhs, const BigInt& rhs);
+bool operator>(const BigInt& lhs, const BigInt& rhs);
+bool operator>=(const BigInt& lhs, const BigInt& rhs);
 
 std::ostream& operator<<(std::ostream& out, const BigInt& value);
