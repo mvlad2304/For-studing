@@ -17,6 +17,15 @@ BigInt absolute(const BigInt& value) {
     }
     return value;
 }
+
+BigInt makeNumber(std::mt19937& generator, std::size_t length) {
+    std::string digits(length, '0');
+    for (char& digit : digits) {
+        digit = static_cast<char>('0' + generator() % 10);
+    }
+    digits[0] = static_cast<char>('1' + generator() % 9);
+    return BigInt(digits);
+}
 }
 
 TEST(Construction, DefaultAndIntegerZero) {
@@ -39,7 +48,7 @@ TEST(Construction, DecimalStringsAndLeadingZeros) {
     EXPECT_EQ(text(BigInt("0000123")), "123");
     EXPECT_EQ(text(BigInt("-0000123")), "-123");
     EXPECT_EQ(text(BigInt("+0000123")), "123");
-    for (const auto* input : {"0", "0000", "-0", "-000", "+000"}) {
+    for (const char* input : {"0", "0000", "-0", "-000", "+000"}) {
         EXPECT_EQ(text(BigInt(input)), "0");
         EXPECT_EQ(BigInt(input), 0);
     }
@@ -49,7 +58,7 @@ TEST(Construction, DecimalStringsAndLeadingZeros) {
 }
 
 TEST(Construction, RejectsInvalidStrings) {
-    for (const auto* input : {"", "+", "-", " 1", "1 ", "1\n", "1.0", "1e3", "--1", "+-1", "12a", "0x10"}) {
+    for (const char* input : {"", "+", "-", " 1", "1 ", "1\n", "1.0", "1e3", "--1", "+-1", "12a", "0x10"}) {
         EXPECT_THROW((void)BigInt(input), std::invalid_argument) << input;
     }
     const std::string embeddedNull("12\0" "34", 5);
@@ -347,7 +356,7 @@ TEST(Comparison, CompareReturnsExactSignedOrder) {
         {"-00042", "-42", 0}
     };
 
-    for (const auto& testCase : cases) {
+    for (const ComparisonCase& testCase : cases) {
         SCOPED_TRACE(std::string(testCase.left) + " compare " + testCase.right);
         const BigInt left(testCase.left);
         const BigInt right(testCase.right);
@@ -448,17 +457,9 @@ TEST(Arithmetic, ExhaustiveSmallSignedDivision) {
 
 TEST(Arithmetic, RandomLargeNumberIdentities) {
     std::mt19937 generator(42);
-    const auto makeNumber = [&generator](std::size_t length) {
-        std::string digits(length, '0');
-        for (char& digit : digits) {
-            digit = static_cast<char>('0' + generator() % 10);
-        }
-        digits[0] = static_cast<char>('1' + generator() % 9);
-        return BigInt(digits);
-    };
     for (int trial = 0; trial < 60; ++trial) {
-        BigInt a = makeNumber(80 + generator() % 80);
-        BigInt b = makeNumber(20 + generator() % 40);
+        BigInt a = makeNumber(generator, 80 + generator() % 80);
+        BigInt b = makeNumber(generator, 20 + generator() % 40);
         if (trial % 2) { a = -a; }
         if (trial % 3) { b = -b; }
         SCOPED_TRACE("trial=" + std::to_string(trial));

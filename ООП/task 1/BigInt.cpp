@@ -17,14 +17,18 @@ BigInt::BigInt(std::size_t size, Allocate)
 }
 
 BigInt::BigInt(long long value) {
-    // LLONG_MIN нельзя отрицать в знаковом типе: вычисляем модуль без знака.
-    auto magnitude = static_cast<unsigned long long>(value);
+    /* Сохраняем знак и получаем модуль числа в беззнаковом типе.
+    Считаем количество цифр и выделяем под них массив.
+    Через % 10 извлекаем последнюю цифру, а через / 10 убираем её.
+    Цифры записываются от младшей к старшей: 527 → [7, 2, 5].
+    Для нуля размер остаётся равным 0, память не выделяется. */
+    unsigned long long magnitude = static_cast<unsigned long long>(value);
     negative_ = value < 0;
     if (negative_) {
         magnitude = 0ULL - magnitude;
     }
 
-    for (auto remaining = magnitude; remaining != 0; remaining /= 10) {
+    for (unsigned long long remaining = magnitude; remaining != 0; remaining /= 10) {
         ++size_;
     }
 
@@ -38,6 +42,18 @@ BigInt::BigInt(long long value) {
 }
 
 BigInt::BigInt(std::string_view value) {
+    /*
+Преобразование строки в BigInt:
+1. Проверяем, что строка не пустая.
+2. Читаем необязательный знак '+' или '-'.
+3. Проверяем, что после знака есть цифры и нет посторонних символов.
+4. Пропускаем ведущие нули и выделяем массив под оставшиеся цифры.
+5. Записываем цифры с конца строки в начало массива:
+   символ превращаем в число через вычитание '0'.
+6. Вызываем normalize(), чтобы у нуля не осталось минуса.
+
+При неправильной строке выбрасываем std::invalid_argument.
+*/
     if (value.empty()) {
         throw std::invalid_argument("BigInt: empty string");
     }
@@ -74,6 +90,13 @@ BigInt::BigInt(std::string_view value) {
 }
 
 BigInt::BigInt(const BigInt& other)
+/*
+Конструктор копирования:
+1. Выделяем собственный массив размером other.size_.
+2. Копируем в него все цифры исходного числа.
+3. Копируем знак.
+
+*/
     : BigInt(other.size_, Allocate::Zeroed) {
     for (std::size_t index = 0; index < size_; ++index) {
         digits_[index] = other.digits_[index];
@@ -82,7 +105,15 @@ BigInt::BigInt(const BigInt& other)
 }
 
 BigInt::BigInt(BigInt&& other) {
-    // Поля нового объекта изначально задают ноль; после обмена он остаётся в other.
+    /*
+    Конструктор перемещения:
+    1. Новый объект изначально содержит ноль.
+    2. Через swap(other) обмениваем указатель, размер и знак.
+    3. Новый объект получает массив исходного числа,
+       а исходный объект становится нулём.
+
+    Цифры не копируются, передаётся владение массивом.
+    */
     swap(other);
 }
 
@@ -113,7 +144,11 @@ void BigInt::swap(BigInt& other) {
 }
 
 void BigInt::normalize() {
-    // Старшие нули не участвуют в числе, а у нуля не должно быть минуса.
+    /*
+    normalize — приведение числа к обычному виду:
+    1. Пока старшая цифра равна нулю, уменьшаем size_
+    2. Если size_ стал равен нулю, убираем отрицательный знак
+    */
     while (size_ != 0 && digits_[size_ - 1] == 0) {
         --size_;
     }

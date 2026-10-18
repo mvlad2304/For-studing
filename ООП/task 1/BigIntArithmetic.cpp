@@ -8,6 +8,16 @@
 #include <algorithm>
 
 BigInt BigInt::addAbsolute(const BigInt& lhs, const BigInt& rhs) {
+    /*
+addAbsolute — сложение модулей двух чисел без учёта знаков:
+1. Выделяем массив на одну цифру длиннее большего числа.
+2. Идём от младших разрядов к старшим.
+3. Складываем цифры и перенос carry.
+   Если у числа нет текущего разряда, берём 0.
+4. Записываем sum % 10 в результат, а sum / 10 — в carry.
+5. После цикла записываем последний перенос.
+6. Вызываем normalize() и возвращаем результат.
+*/
     const std::size_t digitCount = std::max(lhs.size_, rhs.size_);
     BigInt result(digitCount + 1, Allocate::Zeroed);
     int carry = 0;
@@ -34,7 +44,19 @@ BigInt BigInt::addAbsolute(const BigInt& lhs, const BigInt& rhs) {
 }
 
 BigInt BigInt::subtractAbsolute(const BigInt& lhs, const BigInt& rhs) {
-    // Вызывающий код гарантирует |lhs| >= |rhs|, поэтому результат неотрицателен.
+    /*
+subtractAbsolute — вычитание модулей без учёта знаков.
+Предусловие: |lhs| >= |rhs|.
+
+1. Выделяем массив размером lhs.size_.
+2. Идём от младших разрядов к старшим.
+3. Вычитаем из цифры lhs цифру rhs и предыдущий заём borrow.
+   Если у rhs нет текущего разряда, берём 0.
+4. Если разность отрицательная, прибавляем 10 и ставим borrow = 1.
+   Иначе ставим borrow = 0.
+5. Записываем полученную цифру в результат.
+6. Вызываем normalize() и возвращаем результат.
+*/
     BigInt result(lhs.size_, Allocate::Zeroed);
     int borrow = 0;
 

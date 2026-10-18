@@ -11,10 +11,10 @@ class BigInt {
 public:
     // Создание, копирование и перемещение; конструктор по умолчанию создаёт ноль.
     BigInt() = default;
-    BigInt(long long value); // Не explicit: поддерживает смешанные операции с int/long.
-    explicit BigInt(std::string_view value);
-    BigInt(const BigInt& other);
-    BigInt(BigInt&& other);
+    BigInt(long long value);
+    explicit BigInt(std::string_view value); // Создание из строки
+    BigInt(const BigInt& other); // Копирование
+    BigInt(BigInt&& other); // Перемещение
     ~BigInt();
 
     BigInt& operator=(const BigInt& other); // Копирующее присваивание
