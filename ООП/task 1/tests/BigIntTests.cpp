@@ -11,7 +11,12 @@
 
 namespace {
 std::string text(const BigInt& value) { return static_cast<std::string>(value); }
-BigInt absolute(const BigInt& value) { return value < 0 ? -value : value; }
+BigInt absolute(const BigInt& value) {
+    if (value < 0) {
+        return -value;
+    }
+    return value;
+}
 }
 
 TEST(Construction, DefaultAndIntegerZero) {

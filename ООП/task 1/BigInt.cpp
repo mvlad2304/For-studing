@@ -10,7 +10,10 @@
 #include <utility>
 
 BigInt::BigInt(std::size_t size, Allocate)
-    : digits_(size != 0 ? new char[size]{} : nullptr), size_(size) {
+    : size_(size) {
+    if (size != 0) {
+        digits_ = new char[size]{};
+    }
 }
 
 BigInt::BigInt(long long value) {
@@ -25,7 +28,9 @@ BigInt::BigInt(long long value) {
         ++size_;
     }
 
-    digits_ = size_ != 0 ? new char[size_] : nullptr;
+    if (size_ != 0) {
+        digits_ = new char[size_];
+    }
     for (std::size_t index = 0; index < size_; ++index) {
         digits_[index] = static_cast<char>(magnitude % 10);
         magnitude /= 10;
@@ -58,7 +63,9 @@ BigInt::BigInt(std::string_view value) {
     }
 
     size_ = value.size() - firstDigit;
-    digits_ = size_ != 0 ? new char[size_] : nullptr;
+    if (size_ != 0) {
+        digits_ = new char[size_];
+    }
     for (std::size_t index = 0; index < size_; ++index) {
         const std::size_t sourceIndex = value.size() - 1 - index;
         digits_[index] = static_cast<char>(value[sourceIndex] - '0');

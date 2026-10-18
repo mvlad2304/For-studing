@@ -13,7 +13,10 @@ BigInt::operator std::string() const {
     }
 
     std::string result;
-    const std::size_t signLength = negative_ ? 1 : 0;
+    std::size_t signLength = 0;
+    if (negative_) {
+        signLength = 1;
+    }
     result.reserve(size_ + signLength);
 
     if (negative_) {

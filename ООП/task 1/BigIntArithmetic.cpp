@@ -14,8 +14,14 @@ BigInt BigInt::addAbsolute(const BigInt& lhs, const BigInt& rhs) {
 
     // Складываем от младших разрядов к старшим, перенося десяток дальше.
     for (std::size_t index = 0; index < digitCount; ++index) {
-        const int leftDigit = index < lhs.size_ ? lhs.digits_[index] : 0;
-        const int rightDigit = index < rhs.size_ ? rhs.digits_[index] : 0;
+        int leftDigit = 0;
+        if (index < lhs.size_) {
+            leftDigit = lhs.digits_[index];
+        }
+        int rightDigit = 0;
+        if (index < rhs.size_) {
+            rightDigit = rhs.digits_[index];
+        }
         const int sum = leftDigit + rightDigit + carry;
 
         result.digits_[index] = static_cast<char>(sum % 10);
@@ -33,12 +39,17 @@ BigInt BigInt::subtractAbsolute(const BigInt& lhs, const BigInt& rhs) {
     int borrow = 0;
 
     for (std::size_t index = 0; index < lhs.size_; ++index) {
-        const int rightDigit = index < rhs.size_ ? rhs.digits_[index] : 0;
+        int rightDigit = 0;
+        if (index < rhs.size_) {
+            rightDigit = rhs.digits_[index];
+        }
         int difference = lhs.digits_[index] - rightDigit - borrow;
 
-        borrow = difference < 0 ? 1 : 0;
-        if (borrow != 0) {
+        if (difference < 0) {
+            borrow = 1;
             difference += 10;
+        } else {
+            borrow = 0;
         }
         result.digits_[index] = static_cast<char>(difference);
     }

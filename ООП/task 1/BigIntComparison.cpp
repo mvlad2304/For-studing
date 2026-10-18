@@ -15,7 +15,10 @@ bool BigInt::operator!() const {
 
 int BigInt::compareAbsolute(const BigInt& lhs, const BigInt& rhs) {
     if (lhs.size_ != rhs.size_) {
-        return lhs.size_ < rhs.size_ ? -1 : 1;
+        if (lhs.size_ < rhs.size_) {
+            return -1;
+        }
+        return 1;
     }
 
     // При одинаковой длине первую разницу ищем со стороны старших разрядов.
@@ -23,7 +26,10 @@ int BigInt::compareAbsolute(const BigInt& lhs, const BigInt& rhs) {
         const char leftDigit = lhs.digits_[position - 1];
         const char rightDigit = rhs.digits_[position - 1];
         if (leftDigit != rightDigit) {
-            return leftDigit < rightDigit ? -1 : 1;
+            if (leftDigit < rightDigit) {
+                return -1;
+            }
+            return 1;
         }
     }
     return 0;
@@ -31,12 +37,18 @@ int BigInt::compareAbsolute(const BigInt& lhs, const BigInt& rhs) {
 
 int BigInt::compare(const BigInt& other) const {
     if (negative_ != other.negative_) {
-        return negative_ ? -1 : 1;
+        if (negative_) {
+            return -1;
+        }
+        return 1;
     }
 
     const int absoluteOrder = compareAbsolute(*this, other);
     // У отрицательных чисел большему модулю соответствует меньшее значение.
-    return negative_ ? -absoluteOrder : absoluteOrder;
+    if (negative_) {
+        return -absoluteOrder;
+    }
+    return absoluteOrder;
 }
 
 bool operator==(const BigInt& lhs, const BigInt& rhs) {
