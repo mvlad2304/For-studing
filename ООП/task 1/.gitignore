@@ -2,3 +2,6 @@
 .build/
 tests/packages/
 *.user
+/build/
+/out/
+CMakeUserPresets.json
