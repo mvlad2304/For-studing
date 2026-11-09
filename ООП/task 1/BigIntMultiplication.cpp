@@ -41,3 +41,12 @@ BigInt operator*(const BigInt& lhs, const BigInt& rhs) {
     result *= rhs;
     return result;
 }
+
+BigInt operator^(const BigInt& a, int b) {
+    BigInt result(a);
+    BigInt orig(a);
+    for (int i = 1; i < b; i++) {
+        result *= orig;
+    }
+    return result;
+}

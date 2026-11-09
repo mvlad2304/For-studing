@@ -484,3 +484,110 @@ TEST(Arithmetic, ThousandDigitOperands) {
     EXPECT_EQ(text(nines / 9), std::string(1000, '1'));
     EXPECT_EQ(nines % 9, 0);
 }
+
+TEST(Example, Moved) {
+    BigInt a("999");
+    BigInt b(std::move(a));
+
+    EXPECT_EQ(a, BigInt(0));
+    EXPECT_EQ(b, BigInt("999"));
+
+    a = BigInt ("25");
+    EXPECT_EQ(a, BigInt(25));
+}
+
+TEST(Example, Copy) {
+    BigInt a("1000");
+    BigInt b(a);
+
+    a = a - 1;
+
+    EXPECT_EQ(a, BigInt("999"));
+    EXPECT_EQ(b, BigInt("1000"));
+}
+
+TEST(Example, Bruh) {
+    BigInt a(-17);
+    BigInt b(5);
+    BigInt result(a / b);
+    BigInt remnant(a % b);
+
+    EXPECT_EQ(result, BigInt(-3));
+    EXPECT_EQ(remnant, BigInt(-2));
+    EXPECT_EQ(result * b + remnant, a);
+    EXPECT_EQ(a, BigInt(-17));
+    EXPECT_EQ(std::string(b), "5");
+}
+
+TEST(Example, DivisionErrorPreservesNumber) {
+    BigInt a(-1002);
+    EXPECT_THROW(a /= 0, std::domain_error);
+    EXPECT_EQ(a, BigInt(-1002));
+    EXPECT_EQ(a /= -3, BigInt(334));
+}
+
+TEST(Example, MultiplyByItself) {
+    BigInt a(-123456789);
+    a *= a;
+
+    EXPECT_EQ(a, BigInt(15241578750190521));
+    EXPECT_TRUE(a > 0);
+}
+
+#include<type_traits>
+TEST(Example, ExplicitConversions) {
+    static_assert(!std::is_convertible_v<std::string_view, BigInt>);
+    static_assert(!std::is_convertible_v<BigInt, std::string>);
+    static_assert(!std::is_convertible_v<BigInt, bool>);
+
+    std::string_view input = "42";
+    BigInt a(input);
+
+    EXPECT_EQ(a, BigInt(42));
+    EXPECT_EQ(static_cast<std::string>(a), "42");
+    EXPECT_TRUE(static_cast<bool>(a));
+
+}
+
+TEST(Example, StreamOutput) {
+    BigInt a("-00042");
+    BigInt b("-0");
+
+    std::ostringstream out;
+    out << a << " " << b;
+    EXPECT_EQ(out.str(), "-42 0");
+}
+
+TEST(Example, PostfixDecrement) {
+    BigInt a(0);
+    BigInt b(a--);
+
+    EXPECT_EQ(b, BigInt(0));
+    EXPECT_EQ(a, BigInt(-1));
+}
+
+TEST(Example, InvalidDecimalString) {
+    BigInt b("+00042");
+
+    EXPECT_THROW(BigInt("12a3"), std::invalid_argument);
+    EXPECT_EQ(b, BigInt(42));
+}
+
+TEST(Example, SwapWithZero) {
+    BigInt a(-123);
+    BigInt b(0);
+
+    a.swap(b);
+    
+    EXPECT_EQ(a, BigInt(0));
+    EXPECT_EQ(b, BigInt(-123));
+
+    b.swap(b);
+
+    EXPECT_EQ(b, BigInt(-123));
+}
+
+TEST(Example, power) {
+    BigInt a(2);
+    EXPECT_EQ(a ^ 4, BigInt(16));
+}

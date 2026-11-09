@@ -79,6 +79,7 @@ BigInt operator-(const BigInt& lhs, const BigInt& rhs);
 BigInt operator*(const BigInt& lhs, const BigInt& rhs);
 BigInt operator/(const BigInt& lhs, const BigInt& rhs);
 BigInt operator%(const BigInt& lhs, const BigInt& rhs);
+BigInt operator^(const BigInt&, int);
 
 bool operator==(const BigInt& lhs, const BigInt& rhs);
 bool operator!=(const BigInt& lhs, const BigInt& rhs);

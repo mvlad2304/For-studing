@@ -4,4 +4,5 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="task 1.vcxproj" Id="1217e3a7-0849-4d6e-bb66-8680efb3d860" />
+  <Project Path="tests/BigIntTests.vcxproj" Id="58ed2a54-ab35-4458-9ac6-81f4a370cf43" />
 </Solution>
