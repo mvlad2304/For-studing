@@ -11,7 +11,13 @@ set(BUILD_GMOCK OFF CACHE BOOL "Build Google Mock" FORCE)
 set(INSTALL_GTEST OFF CACHE BOOL "Install GoogleTest" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(sound_processor_tests cli_test.cpp)
+add_executable(sound_processor_tests 
+    cli_test.cpp 
+    wav_test.cpp 
+    config_test.cpp
+    converter_factory_test.cpp
+    converters_test.cpp
+)
 target_link_libraries(sound_processor_tests PRIVATE sound_processor_core GTest::gtest_main)
 
 # Register tests from source, as in task 1, for Windows paths with Cyrillic characters.

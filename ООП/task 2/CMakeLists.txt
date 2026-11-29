@@ -4,6 +4,14 @@ project(SoundProcessor LANGUAGES CXX)
 add_library(sound_processor_core STATIC
     cli.h
     cli.cpp
+    config.h
+    config.cpp
+    audio.h
+    converter.h
+    converter_factory.h
+    converter_factory.cpp
+    converters/mute.h
+    converters/mute.cpp
  "wav.h" "wav.cpp")
 target_include_directories(sound_processor_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(sound_processor_core PUBLIC cxx_std_17)
