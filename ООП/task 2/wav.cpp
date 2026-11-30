@@ -27,7 +27,7 @@ namespace {
     {
         input.ignore(count); //пробуем пропустить count байтов
         if (input.gcount() != count) { //проверям сколько реально пропустили
-            throw std::runtime_error("AV chunk is incomplete: " + chunkId);
+            throw std::runtime_error("WAV chunk is incomplete: " + chunkId);
         }
     }
 
@@ -64,24 +64,16 @@ WavChunkHeader readWavChunkHeader(std::istream& input)
         throw std::runtime_error("WAV chunk header is incomplete.");
     }
 
-    std::uint32_t size = 0;
-
     return { std::string(header, 4), decodeLittleEndian(header + 4, 4) };
 }
 
-WavChunkHeader findWavChunk(std::istream& input, 
-    const std::string& wantedId,
-    std::uint32_t& remainingBytes) 
-/*
-1. Читает заголовок очередного блока. Из него получает имя и размер содержимого.
-2. Проверяет, помещается ли блок в оставшиеся байты RIFF. Учитывает заголовок, содержимое и байт выравнивания, если он нужен.
-3. Если имя совпало, возвращает заголовок. Поток в этот момент стоит на первом байте содержимого найденного блока.
-4. Если имя другое, пропускает содержимое и ищет дальше. Если байты RIFF закончились, выбрасывает ошибку.
-*/
-{
-    constexpr std::uint32_t chunkHeaderBytes = 8;
+namespace {
 
-    while (remainingBytes != 0) {
+    WavChunkHeader readBoundedWavChunkHeader(
+        std::istream& input, std::uint32_t& remainingBytes)
+    {
+        constexpr std::uint32_t chunkHeaderBytes = 8;
+
         if (remainingBytes < chunkHeaderBytes) {
             throw std::runtime_error("WAV chunk header exceeds RIFF size.");
         }
@@ -97,6 +89,25 @@ WavChunkHeader findWavChunk(std::istream& input,
         }
 
         remainingBytes -= static_cast<std::uint32_t>(paddedSize);
+        return chunk;
+    }
+
+}
+
+WavChunkHeader findWavChunk(std::istream& input,
+    const std::string& wantedId,
+    std::uint32_t& remainingBytes)
+/*
+1. Читает заголовок очередного блока. Из него получает имя и размер содержимого.
+2. Проверяет, помещается ли блок в оставшиеся байты RIFF. Учитывает заголовок, содержимое и байт выравнивания, если он нужен.
+3. Если имя совпало, возвращает заголовок. Поток в этот момент стоит на первом байте содержимого найденного блока.
+4. Если имя другое, пропускает содержимое и ищет дальше. Если байты RIFF закончились, выбрасывает ошибку.
+*/
+{
+    while (remainingBytes != 0) {
+        const auto chunk = readBoundedWavChunkHeader(input, remainingBytes);
+        const auto paddedSize =
+            static_cast<std::uint64_t>(chunk.size) + chunk.size % 2;
 
         if (chunk.id == wantedId) {
             return chunk;
@@ -140,6 +151,15 @@ WavFormat readWavFormat(std::istream& input, std::uint32_t chunkSize)
     if (format.formatCode != 1 || format.channels != 1 ||
         format.sampleRate != 44100 || format.bitsPerSample != 16) {
         throw std::runtime_error("Expected mono 16-bit PCM at 44100 Hz.");
+    }
+
+    const auto byteRate = decodeLittleEndian(bytes + 8, 4);
+    const auto blockAlign = decodeLittleEndian(bytes + 12, 2);
+    constexpr std::uint32_t expectedBlockAlign = 2;
+
+    if (blockAlign != expectedBlockAlign ||
+        byteRate != format.sampleRate * expectedBlockAlign) {
+        throw std::runtime_error("WAV byte rate or block alignment is inconsistent.");
     }
 
     //вычитаем 16 байтов, которые уже прочитали
@@ -202,7 +222,12 @@ std::vector<std::int16_t> readWav(std::istream& input)
     const auto dataChunk = findWavChunk(input, "data", remainingBytes);
     auto samples = readWavSamples(input, dataChunk.size);
 
-    skipWavBytes(input, static_cast<std::streamsize>(remainingBytes), "RIFF");
+    while (remainingBytes != 0) {
+        const auto chunk = readBoundedWavChunkHeader(input, remainingBytes);
+        const auto paddedSize =
+            static_cast<std::uint64_t>(chunk.size) + chunk.size % 2;
+        skipWavBytes(input, static_cast<std::streamsize>(paddedSize), chunk.id);
+    }
 
     return samples;
 }

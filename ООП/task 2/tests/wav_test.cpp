@@ -223,3 +223,58 @@ TEST(WavWriterTest, RejectsFailedOutputStream)
 
     EXPECT_THROW(writeWav(output, { 1000 }), std::runtime_error);
 }
+
+//отклоняет скорость потока, не соответствующую формату сэмплов
+TEST(WavFormatTest, RejectsInconsistentByteRate)
+{
+    std::string formatBytes = monoPcmFormat;
+    formatBytes[8] = '\0';
+    std::istringstream input{ formatBytes };
+
+    EXPECT_THROW(readWavFormat(input, 16), std::runtime_error);
+}
+
+//отклоняет размер кадра, не соответствующий моно 16 бит
+TEST(WavFormatTest, RejectsInconsistentBlockAlignment)
+{
+    std::string formatBytes = monoPcmFormat;
+    formatBytes[12] = '\x04';
+    std::istringstream input{ formatBytes };
+
+    EXPECT_THROW(readWavFormat(input, 16), std::runtime_error);
+}
+
+//отклоняет неполный заголовок блока после сэмплов
+TEST(WavReaderTest, RejectsShortTrailingChunkHeader)
+{
+    std::string wav = makeTestWav();
+    wav[4] = '\x2C';
+    wav += "JUNK";
+    std::istringstream input{ wav };
+
+    EXPECT_THROW(readWav(input), std::runtime_error);
+}
+
+//отклоняет блок после data, содержимое которого выходит за границу RIFF
+TEST(WavReaderTest, RejectsTrailingChunkBeyondRiff)
+{
+    std::string wav = makeTestWav();
+    wav[4] = '\x30';
+    wav += std::string("JUNK\x02\0\0\0", 8);
+    std::istringstream input{ wav };
+
+    EXPECT_THROW(readWav(input), std::runtime_error);
+}
+
+//пропускает корректный нечётный блок после data вместе с выравниванием
+TEST(WavReaderTest, ReadsWaveWithTrailingPaddedChunk)
+{
+    std::string wav = makeTestWav();
+    wav[4] = '\x34';
+    wav += std::string("JUNK\x03\0\0\0" "abc\0", 12);
+    std::istringstream input{ wav };
+    const std::vector<std::int16_t> expected{ 1000, -1000 };
+
+    EXPECT_EQ(readWav(input), expected);
+    EXPECT_EQ(input.peek(), std::char_traits<char>::eof());
+}

@@ -17,6 +17,8 @@ add_executable(sound_processor_tests
     config_test.cpp
     converter_factory_test.cpp
     converters_test.cpp
+    processor_test.cpp
+    application_test.cpp
 )
 target_link_libraries(sound_processor_tests PRIVATE sound_processor_core GTest::gtest_main)
 
