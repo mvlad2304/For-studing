@@ -7,6 +7,16 @@
 
 Level Level::read(std::istream& input)
 {
+	return parse(input, true);
+}
+
+Level Level::readScene(std::istream& input)
+{
+	return parse(input, false);
+}
+
+Level Level::parse(std::istream& input, bool requireGameplayObjects)
+{
 	constexpr std::string_view allowedSymbols = "#.PMRabABX+";
 	std::vector<std::string> rows;
 	std::size_t players = 0;
@@ -52,10 +62,10 @@ Level Level::read(std::istream& input)
 	if (rows.empty()) {
 		throw std::runtime_error("Map is empty.");
 	}
-	if (players != 1 || exits != 1) {
+	if (requireGameplayObjects && (players != 1 || exits != 1)) {
 		throw std::runtime_error("Map must contain exactly one P and one X.");
 	}
-	if (enemies == 0) {
+	if (requireGameplayObjects && enemies == 0) {
 		throw std::runtime_error("Map must contain at least one enemy.");
 	}
 	

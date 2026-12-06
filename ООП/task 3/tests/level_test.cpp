@@ -88,3 +88,14 @@ TEST(LevelTest, RequiresAtLeastOneEnemy)
     std::istringstream input("#####\n#P.X#\n#####\n");
     EXPECT_THROW(Level::read(input), std::runtime_error);
 }
+
+//читает комнату из стен и пола
+TEST(LevelTest, ReadsEmptyRoomForPreview)
+{
+    std::istringstream input("#####\n#...#\n#####\n");
+    const Level level = Level::readScene(input);
+
+    EXPECT_EQ(level.width(), 5u);
+    EXPECT_EQ(level.height(), 3u);
+    EXPECT_EQ(level.symbolAt(Cell{ 2, 1 }), '.');
+}

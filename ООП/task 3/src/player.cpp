@@ -1,0 +1,24 @@
+#include "player.h"
+#include "game_context.h"
+
+void Player::act(GameContext& context)
+{
+    constexpr double turnStep = 0.125;
+
+    switch (context.playerAction) {
+    case PlayerAction::None:
+        break;
+    case PlayerAction::Forward:
+        camera_.walk(level_, WalkDirection::Forward);
+        break;
+    case PlayerAction::Backward:
+        camera_.walk(level_, WalkDirection::Backward);
+        break;
+    case PlayerAction::TurnLeft:
+        camera_.turn(-turnStep);
+        break;
+    case PlayerAction::TurnRight:
+        camera_.turn(turnStep);
+        break;
+    }
+}

@@ -14,6 +14,12 @@ add_library(mini_doom_core STATIC
     src/game_context.h
     src/world.h
     src/world.cpp
+    src/renderer.h
+    src/renderer.cpp
+    src/camera.h
+    src/camera.cpp
+    src/player.h
+    src/player.cpp
 
 
 )

@@ -6,6 +6,8 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
+#include <functional>
+#include <utility>
 
 namespace {
 
@@ -72,4 +74,87 @@ TEST(WorldTest, RejectsNullObject)
 {
     World world;
     EXPECT_THROW(world.add(nullptr), std::invalid_argument);
+}
+
+namespace {
+
+    class ActionObject final : public GameObject {
+    public:
+        explicit ActionObject(std::function<void(GameContext&)> action)
+            : action_(std::move(action))
+        {
+        }
+
+        void act(GameContext& context) override
+        {
+            action_(context);
+        }
+
+    private:
+        std::function<void(GameContext&)> action_;
+    };
+
+    class SelfRemovingObject final : public GameObject {
+    public:
+        explicit SelfRemovingObject(bool& destroyed) : destroyed_(destroyed) {}
+
+        ~SelfRemovingObject() override
+        {
+            destroyed_ = true;
+        }
+
+        void act(GameContext& context) override
+        {
+            context.removeSelf();
+        }
+
+    private:
+        bool& destroyed_;
+    };
+
+} // namespace
+
+//обновляет новый объект только со следующего шага
+TEST(WorldTest, SpawnsObjectsOnNextStep)
+{
+    int spawnedCalls = 0;
+    World world;
+    world.add(std::make_unique<ActionObject>([&spawnedCalls](GameContext& context) {
+        context.spawn(std::make_unique<CounterObject>(spawnedCalls));
+        }));
+
+    world.step(0.1);
+    EXPECT_EQ(spawnedCalls, 0);
+
+    world.step(0.1);
+    EXPECT_EQ(spawnedCalls, 1);
+}
+
+//удаляет объект после вызова act у остальных объектов
+TEST(WorldTest, DestroysRemovedObjectsAfterAllObjectsAct)
+{
+    bool destroyed = false;
+    bool observerActed = false;
+    World world;
+    world.add(std::make_unique<SelfRemovingObject>(destroyed));
+    world.add(std::make_unique<ActionObject>([&](GameContext&) {
+        observerActed = true;
+        EXPECT_FALSE(destroyed);
+        }));
+
+    world.step(0.1);
+
+    EXPECT_TRUE(observerActed);
+    EXPECT_TRUE(destroyed);
+}
+
+//отклоняет запрос создания с пустым указателем
+TEST(WorldTest, RejectsNullSpawn)
+{
+    World world;
+    world.add(std::make_unique<ActionObject>([](GameContext& context) {
+        context.spawn(nullptr);
+        }));
+
+    EXPECT_THROW(world.step(0.1), std::invalid_argument);
 }

@@ -20,7 +20,13 @@ FetchContent_MakeAvailable(googletest)
 add_executable(mini_doom_tests 
 geometry_test.cpp
 level_test.cpp
-world_test.cpp)
+world_test.cpp
+renderer_test.cpp
+camera_test.cpp
+player_test.cpp
+
+
+)
 
 target_link_libraries(mini_doom_tests PRIVATE
     mini_doom_core
