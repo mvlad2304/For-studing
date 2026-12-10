@@ -20,6 +20,13 @@ add_library(mini_doom_core STATIC
     src/camera.cpp
     src/player.h
     src/player.cpp
+    src/projectile.h
+    src/projectile.cpp
+    src/raycast.h
+    src/raycast.cpp
+    src/scene_marker.h
+    src/melee_enemy.h
+    src/melee_enemy.cpp
 
 
 )

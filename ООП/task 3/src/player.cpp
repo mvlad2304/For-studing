@@ -1,11 +1,18 @@
 #include "player.h"
 #include "game_context.h"
+#include "projectile.h"
+
+#include <memory>
 
 void Player::act(GameContext& context)
 {
     constexpr double turnStep = 0.125;
 
     switch (context.playerAction) {
+    case PlayerAction::Fire:
+        context.spawn(std::make_unique<Projectile>(
+            level_, camera_.position(), camera_.angle()));
+        break;
     case PlayerAction::None:
         break;
     case PlayerAction::Forward:

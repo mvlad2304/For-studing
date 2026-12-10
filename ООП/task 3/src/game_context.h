@@ -10,7 +10,8 @@ enum class PlayerAction {
     Forward,
     Backward,
     TurnLeft,
-    TurnRight
+    TurnRight,
+    Fire
 };
 
 struct GameContext {

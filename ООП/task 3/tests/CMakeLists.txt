@@ -24,7 +24,8 @@ world_test.cpp
 renderer_test.cpp
 camera_test.cpp
 player_test.cpp
-
+projectile_test.cpp
+    melee_enemy_test.cpp
 
 )
 

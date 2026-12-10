@@ -59,3 +59,14 @@ void World::step(double deltaSeconds, PlayerAction action)
     }
     objects_.erase(std::remove(objects_.begin(), objects_.end(), nullptr), objects_.end());
 }
+
+std::vector<SceneMarker> World::sceneMarkers() const
+{
+    std::vector<SceneMarker> markers;
+    for (const auto& object : objects_) {
+        if (const auto marker = object->sceneMarker()) {
+            markers.push_back(*marker);
+        }
+    }
+    return markers;
+}

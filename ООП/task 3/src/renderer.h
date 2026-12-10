@@ -1,14 +1,10 @@
 #pragma once
 
 #include "level.h"
+#include "scene_marker.h"
 
 #include <string>
 #include <vector>
-
-struct SceneMarker {
-    Vec2 position;
-    char symbol = '@';
-};
 
 // Возвращает строки кадра, готовые для вывода в терминал.
 std::vector<std::string> renderScene(

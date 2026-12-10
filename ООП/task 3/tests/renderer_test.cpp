@@ -137,3 +137,63 @@ TEST(RendererTest, MinimapClampsViewportAtMapEdge)
     EXPECT_EQ(view.at(4), ".......>..#");
     EXPECT_EQ(view.back(), "###########");
 }
+
+//рисует вблизи круг с пустыми углами и уменьшает его с расстоянием
+TEST(RendererTest, ScalesRoundMarkerWithDepth)
+{
+    std::istringstream input(
+        "#########\n#.......#\n#.......#\n#.......#\n#########\n");
+    const Level room = Level::readScene(input);
+    const Vec2 camera{1.5, 2.5};
+    const auto nearFrame = renderScene(
+        room, camera, 0.0, 9, 12, {{{2.0, 2.5}, '*', MarkerShape::Round}});
+    const auto middleFrame = renderScene(
+        room, camera, 0.0, 9, 12, {{{2.75, 2.5}, '*', MarkerShape::Round}});
+    const auto farFrame = renderScene(
+        room, camera, 0.0, 9, 12, {{{7.5, 2.5}, '*', MarkerShape::Round}});
+
+    EXPECT_EQ(nearFrame.at(4).substr(3, 3), "***");
+    EXPECT_EQ(nearFrame.at(5).substr(2, 5), "*****");
+    EXPECT_EQ(nearFrame.at(6).substr(3, 3), "***");
+    EXPECT_NE(nearFrame.at(4).at(2), '*');
+    EXPECT_NE(nearFrame.at(6).at(6), '*');
+
+    EXPECT_EQ(middleFrame.at(5).substr(3, 3), "***");
+    EXPECT_EQ(middleFrame.at(6).substr(3, 3), "***");
+    EXPECT_NE(middleFrame.at(5).at(2), '*');
+
+    EXPECT_EQ(farFrame.at(5).at(4), '*');
+    EXPECT_NE(farFrame.at(5).at(3), '*');
+    EXPECT_NE(farFrame.at(6).at(4), '*');
+}
+
+//скрывает за стеной часть круглой метки, оставляя видимую сторону
+TEST(RendererTest, WallHidesPartOfRoundMarker)
+{
+    std::istringstream input(
+        "#########\n#.#.....#\n#.......#\n#.......#\n#########\n");
+    const Level room = Level::readScene(input);
+    const auto frame = renderScene(
+        room, {1.5, 2.1}, 0.0, 9, 12, {{{2.3, 2.1}, '*', MarkerShape::Round}});
+
+    EXPECT_NE(frame.at(5).at(2), '*');
+    EXPECT_NE(frame.at(5).at(3), '*');
+    EXPECT_EQ(frame.at(5).substr(4, 3), "***");
+}
+
+//закрывает дальней метке только занятые круглой меткой клетки
+TEST(RendererTest, RoundMarkerOccludesOnlyItsOwnCells)
+{
+    std::istringstream input(
+        "#########\n#.......#\n#.......#\n#.......#\n#########\n");
+    const Level room = Level::readScene(input);
+    const Vec2 camera{1.5, 2.5};
+    const SceneMarker bullet{{2.0, 2.5}, '*', MarkerShape::Round};
+    const SceneMarker other{{2.5, 2.5}, '@'};
+
+    const auto frame = renderScene(room, camera, 0.0, 9, 12, {bullet, other});
+    EXPECT_EQ(frame.at(3).at(4), '@');
+    EXPECT_EQ(frame.at(5).at(4), '*');
+    EXPECT_EQ(frame.at(8).at(4), '@');
+    EXPECT_EQ(frame, renderScene(room, camera, 0.0, 9, 12, {other, bullet}));
+}

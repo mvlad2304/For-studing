@@ -15,7 +15,9 @@ cmake -S . -B .\out\build\x64-Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
 #include "level.h"
 #include "renderer.h"
 #include "player.h"
+#include "melee_enemy.h"
 #include "world.h"
+
 
 #include <exception>
 #include <fstream>
@@ -26,6 +28,8 @@ cmake -S . -B .\out\build\x64-Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
 #include <utility>
 #include <vector>
 #include <cstddef>
+#include <chrono>
+#include <thread>
 
 #ifdef _WIN32
 #include <cctype>
@@ -35,12 +39,9 @@ cmake -S . -B .\out\build\x64-Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
 
 namespace {
 
-    void printFrame(const Level& room, const Camera& camera)
+    void printFrame(const Level& room, const Camera& camera,
+        const std::vector<SceneMarker>& markers)
     {
-        static const std::vector<SceneMarker> markers{
-            {{5.0, 2.5}, '@'}
-        };
-
         auto frame = renderScene(room, camera.position(), camera.angle(), 96, 30, markers);
         const auto minimap = renderMinimap(room, camera.position(), camera.angle(), markers);
 
@@ -100,45 +101,60 @@ namespace {
         auto object = std::make_unique<Player>(room, Vec2{ 2.5, 2.5 });
         const Player& player = *object;
         world.add(std::move(object));
+        world.add(std::make_unique<MeleeEnemy>(room, player, Vec2{ 6.5, 2.5 }));
 
 #ifdef _WIN32
         const ConsoleScreen screen;
         if (screen.active()) {
-            for (;;) {
-                std::cout << "\x1b[H";
-                printFrame(room, player.camera());
-                std::cout << "W/S Move   A/D Turn   Q Quit" << std::flush;
+            using Clock = std::chrono::steady_clock;
+            constexpr std::chrono::milliseconds frameInterval{ 20 };
+            auto previousFrame = Clock::now();
 
-                const int key = _getch();
-                if (key == 0 || key == 224) {
-                    _getch();
-                    continue;
-                }
+            for (;;) {
+                const auto frameStart = Clock::now();
+                const double deltaSeconds =
+                    std::chrono::duration<double>(frameStart - previousFrame).count();
+                previousFrame = frameStart;
 
                 PlayerAction action = PlayerAction::None;
-                switch (std::tolower(static_cast<unsigned char>(key))) {
-                case 'w':
-                    action = PlayerAction::Forward;
-                    break;
-                case 's':
-                    action = PlayerAction::Backward;
-                    break;
-                case 'a':
-                    action = PlayerAction::TurnLeft;
-                    break;
-                case 'd':
-                    action = PlayerAction::TurnRight;
-                    break;
-                case 'q':
-                    return;
+                if (_kbhit()) {
+                    const int key = _getch();
+                    if (key == 0 || key == 224) {
+                        _getch();
+                    }
+                    else {
+                        switch (std::tolower(static_cast<unsigned char>(key))) {
+                        case 'w':
+                            action = PlayerAction::Forward;
+                            break;
+                        case 's':
+                            action = PlayerAction::Backward;
+                            break;
+                        case 'a':
+                            action = PlayerAction::TurnLeft;
+                            break;
+                        case 'd':
+                            action = PlayerAction::TurnRight;
+                            break;
+                        case ' ':
+                            action = PlayerAction::Fire;
+                            break;
+                        case 'q':
+                            return;
+                        }
+                    }
                 }
 
-                world.step(0.0, action);
+                world.step(deltaSeconds, action);
+                std::cout << "\x1b[H";
+                printFrame(room, player.camera(), world.sceneMarkers());
+                std::cout << "W/S Move   A/D Turn   Space Fire   Q Quit" << std::flush;
+                std::this_thread::sleep_until(frameStart + frameInterval);
             }
         }
 #endif
 
-        printFrame(room, player.camera());
+        printFrame(room, player.camera(), world.sceneMarkers());
     }
 
 } // namespace
@@ -152,11 +168,13 @@ int main(int argc, char* argv[])
 
     if (argc == 1) {
         std::istringstream input(
-            "##########\n"
-            "#........#\n"
-            "#........#\n"
-            "#........#\n"
-            "##########\n"
+            "###########################\n"
+            "#...........###...........#\n"
+            "#...........###...........#\n"
+            "#.........................#\n"
+            "#...........###...........#\n"
+            "#...........###...........#\n"
+            "###########################\n"
         );
 
         const Level room = Level::readScene(input);

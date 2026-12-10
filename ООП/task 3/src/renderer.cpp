@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "raycast.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,56 +13,7 @@ namespace {
 
     constexpr double noHit = std::numeric_limits<double>::infinity();
 
-    struct AxisStep {
-        int direction;   // На сколько меняется координата клетки.
-        double next;     // Параметр луча до ближайшей границы клетки.
-        double interval; // Прибавка до каждой следующей границы.
-    };
-
-    AxisStep makeAxisStep(double origin, int cell, double rayComponent)
-    {
-        if (rayComponent == 0.0) {
-            return { 0, noHit, noHit };
-        }
-
-        const int direction = rayComponent > 0.0 ? 1 : -1;
-        const double boundary = cell + (direction > 0 ? 1.0 : 0.0);
-        return { direction, (boundary - origin) / rayComponent, std::abs(1.0 / rayComponent) };
-    }
-
-    struct WallHit {
-        double distance = noHit;
-        bool crossedX = false;
-        int cellCoordinate = 0;
-    };
-
-    WallHit traceWall(const Level& level, Vec2 camera, Cell cell, Vec2 ray)
-    {
-        AxisStep x = makeAxisStep(camera.x, cell.x, ray.x);
-        AxisStep y = makeAxisStep(camera.y, cell.y, ray.y);
-        WallHit hit;
-
-        while (level.contains(cell)) {
-            if (level.symbolAt(cell) == '#') {
-                return hit;
-            }
-
-            // Запоминаем, через какую грань луч вошёл в следующую клетку.
-            if (x.next < y.next) {
-                cell.x += x.direction;
-                hit = {x.next, true, cell.x};
-                x.next += x.interval;
-            } else {
-                cell.y += y.direction;
-                hit = {y.next, false, cell.y};
-                y.next += y.interval;
-            }
-        }
-
-        return {};
-    }
-
-    bool sameFace(const WallHit& hit, const WallHit& neighbor)
+    bool sameFace(const GridHit& hit, const GridHit& neighbor)
     {
         return std::isfinite(neighbor.distance)
             && hit.crossedX == neighbor.crossedX
@@ -93,18 +45,21 @@ std::vector<std::string> renderScene(
     const Vec2 right{ -forward.y, forward.x };
 
     // Сначала собираем попадания: для контура понадобятся соседние лучи.
-    std::vector<WallHit> hits(width);
+    std::vector<GridHit> hits(width);
     std::vector<double> columnDepth(width, noHit);
 
     for (int column = 0; column < width; ++column) {
         const double offset = cameraPlaneHalfWidth * (2.0 * (column + 0.5) / width - 1.0);
         const Vec2 ray{ forward.x + offset * right.x, forward.y + offset * right.y };
-        hits[column] = traceWall(level, camera, start, ray);
-        columnDepth[column] = hits[column].distance;
+        const GridHit hit = traceGrid(level, camera, start, ray);
+        if (hit.wall) {
+            hits[column] = hit;
+            columnDepth[column] = hit.distance;
+        }
     }
 
     for (int column = 0; column < width; ++column) {
-        const WallHit& hit = hits[column];
+        const GridHit& hit = hits[column];
         if (!std::isfinite(hit.distance)) {
             continue;
         }
@@ -136,10 +91,10 @@ std::vector<std::string> renderScene(
         }
     }
 
+    std::vector<std::vector<double>> markerDepth(height, std::vector<double>(width, noHit));
+
     for (const SceneMarker& marker : markers) {
         const Vec2 relative{ marker.position.x - camera.x, marker.position.y - camera.y };
-
-        // Глубина измеряется вдоль взгляда, как и для стены.
         const double depth = relative.x * forward.x + relative.y * forward.y;
         if (!std::isfinite(depth) || depth <= 0.0) {
             continue;
@@ -151,20 +106,39 @@ std::vector<std::string> renderScene(
             continue;
         }
 
-        const int column = static_cast<int>(screenX * width);
-        if (depth >= columnDepth[column]) {
-            continue;
-        }
-
-        // Метка в мире имеет высоту в полстены.
+        const bool round = marker.shape == MarkerShape::Round;
+        const double projectedSize = (round ? 0.20 : 0.50) * height / depth;
+        const double rows = round ? std::round(projectedSize) : projectedSize;
+        const int maxRows = round ? std::min(3, height) : height;
         const int markerHeight = static_cast<int>(
-            std::clamp(0.5 * height / depth, 1.0, static_cast<double>(height)));
-        const int top = (height - markerHeight) / 2;
-        for (int row = top; row < top + markerHeight; ++row) {
-            frame[row][column] = marker.symbol;
-        }
+            std::clamp(rows, 1.0, static_cast<double>(maxRows)));
+        const int markerWidth = round ? 2 * markerHeight - 1 : 1;
 
-        columnDepth[column] = depth;
+        const int center = static_cast<int>(screenX * width);
+        const int left = center - markerWidth / 2;
+        const int top = (height - markerHeight) / 2;
+
+        for (int x = 0; x < markerWidth; ++x) {
+            const int column = left + x;
+            if (column < 0 || column >= width || depth >= columnDepth[column]) {
+                continue;
+            }
+
+            for (int y = 0; y < markerHeight; ++y) {
+                const bool corner = round && markerHeight == 3
+                    && (x == 0 || x == markerWidth - 1)
+                    && (y == 0 || y == markerHeight - 1);
+                if (corner) {
+                    continue;
+                }
+
+                const int row = top + y;
+                if (depth < markerDepth[row][column]) {
+                    frame[row][column] = marker.symbol;
+                    markerDepth[row][column] = depth;
+                }
+            }
+        }
     }
 
     return frame;
